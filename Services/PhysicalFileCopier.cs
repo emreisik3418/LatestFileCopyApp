@@ -36,6 +36,15 @@ namespace LatestFileCopyApp.Services
             var settings = _settings.CurrentValue;
             var result = new JobResult(job.Name);
 
+            // Aynı çalıştırmadaki tüm zip'ler aynı zaman damgasını taşır
+            var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+
+            if (settings.DryRun)
+            {
+                DryRun(job, filesBySource, timestamp, settings, overrideUsername, overridePassword, result);
+                return result;
+            }
+
             var workRoot = string.IsNullOrWhiteSpace(settings.WorkingFolder) ? Path.GetTempPath() : settings.WorkingFolder;
             var workDir = Path.Combine(workRoot, "LatestFileCopyApp", $"{job.Name}_{Guid.NewGuid():N}");
             Directory.CreateDirectory(workDir);
@@ -46,7 +55,7 @@ namespace LatestFileCopyApp.Services
                 var localZips = new List<string>();
                 foreach (var (sourcePath, files) in filesBySource)
                 {
-                    var zipPath = BuildZip(job.Name, sourcePath, files, workDir, settings.CompressionLevel, result);
+                    var zipPath = BuildZip(job.Name, sourcePath, files, workDir, timestamp, settings.CompressionLevel, result);
                     if (zipPath != null)
                         localZips.Add(zipPath);
                 }
@@ -80,11 +89,11 @@ namespace LatestFileCopyApp.Services
             string sourcePath,
             IReadOnlyList<FileInfo> files,
             string workDir,
+            string timestamp,
             CompressionLevel level,
             JobResult result)
         {
-            var sourceFolderName = new DirectoryInfo(sourcePath).Name;
-            var zipFileName = $"{sourceFolderName}_{DateTime.Now:yyyyMMdd_HHmmss}.zip";
+            var zipFileName = GetZipFileName(sourcePath, timestamp);
             var zipPath = Path.Combine(workDir, zipFileName);
             int added = 0;
 
@@ -137,6 +146,68 @@ namespace LatestFileCopyApp.Services
                 _logger.LogError(ex, "[{Job}] Failed to create zip '{ZipFileName}' for folder '{SourcePath}'.", jobName, zipFileName, sourcePath);
                 try { if (File.Exists(zipPath)) File.Delete(zipPath); } catch { /* ignore */ }
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// Klasör adından node adını çıkarır:
+        /// "smartqlikengine03.xxx.com" -> "smartqlikengine03"
+        /// </summary>
+        internal static string GetNodeName(string sourcePath)
+        {
+            var folderName = new DirectoryInfo(sourcePath.TrimEnd('\\', '/')).Name;
+            int index = folderName.IndexOf('.');
+            return index > 0 ? folderName[..index] : folderName;
+        }
+
+        /// <summary>Örn: smartqlikengine03_20261201_152000.zip</summary>
+        internal static string GetZipFileName(string sourcePath, string timestamp)
+            => $"{GetNodeName(sourcePath)}_{timestamp}.zip";
+
+        private void DryRun(
+            TransferJob job,
+            IReadOnlyDictionary<string, IReadOnlyList<FileInfo>> filesBySource,
+            string timestamp,
+            FileTransferSettings settings,
+            string? overrideUsername,
+            string? overridePassword,
+            JobResult result)
+        {
+            foreach (var (sourcePath, files) in filesBySource)
+            {
+                var zipFileName = GetZipFileName(sourcePath, timestamp);
+                var totalBytes = files.Sum(f => f.Length);
+
+                _logger.LogInformation("[DRY RUN][{Job}] Would create '{Zip}' -> '{Target}' with {Count} files ({SizeMb:F1} MB) from '{Source}':",
+                    job.Name, zipFileName, Path.Combine(job.TargetFolder, zipFileName), files.Count, totalBytes / 1024d / 1024d, sourcePath);
+
+                foreach (var file in files.OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
+                {
+                    _logger.LogInformation("[DRY RUN][{Job}]    {FileName}  ({SizeKb:N0} KB, {LastWrite:yyyy-MM-dd HH:mm:ss})",
+                        job.Name, file.Name, file.Length / 1024d, file.LastWriteTime);
+                }
+
+                result.ZipsCreated++;
+                result.FilesZipped += files.Count;
+            }
+
+            // Hedefe yazmadan, sadece erişilebilirliği ve kimlik bilgilerini kontrol et
+            try
+            {
+                bool exists = false;
+                RunAsTargetUser(settings, overrideUsername, overridePassword,
+                    () => exists = Directory.Exists(job.TargetFolder));
+
+                if (exists)
+                    _logger.LogInformation("[DRY RUN][{Job}] Target folder '{Target}' is reachable.", job.Name, job.TargetFolder);
+                else
+                    _logger.LogWarning("[DRY RUN][{Job}] Target folder '{Target}' does not exist or is not reachable (a real run would try to create it).",
+                        job.Name, job.TargetFolder);
+            }
+            catch (Exception ex)
+            {
+                result.Errors.Add($"Target check failed: {ex.Message}");
+                _logger.LogError(ex, "[DRY RUN][{Job}] Could not access target folder '{Target}' (check credentials).", job.Name, job.TargetFolder);
             }
         }
 

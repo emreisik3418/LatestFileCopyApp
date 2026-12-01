@@ -23,6 +23,7 @@ namespace LatestFileCopyApp
         private readonly IFileCopier _fileCopier;
         private readonly ISboxCredentialProvider _sboxCredentialProvider;
         private readonly ILogger<FileTransferApplication> _logger;
+        private readonly IHostApplicationLifetime _lifetime;
 
         public FileTransferApplication(
             IOptionsMonitor<FileTransferSettings> settings,
@@ -30,7 +31,8 @@ namespace LatestFileCopyApp
             ILatestFileSelector latestFileSelector,
             IFileCopier fileCopier,
             ISboxCredentialProvider sboxCredentialProvider,
-            ILogger<FileTransferApplication> logger)
+            ILogger<FileTransferApplication> logger,
+            IHostApplicationLifetime lifetime)
         {
             _settings = settings;
             _fileLocator = fileLocator;
@@ -38,11 +40,22 @@ namespace LatestFileCopyApp
             _fileCopier = fileCopier;
             _sboxCredentialProvider = sboxCredentialProvider;
             _logger = logger;
+            _lifetime = lifetime;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             _logger.LogInformation("File transfer background service is starting.");
+
+            if (_settings.CurrentValue.DryRun)
+            {
+                // Dry run: zamanlamayı beklemeden bir kez çalış, hiçbir şey yazma, sonra kapan
+                _logger.LogWarning("DRY RUN mode is enabled. No files will be created or copied.");
+                await SafeExecuteAsync(stoppingToken);
+                _logger.LogWarning("DRY RUN completed. Stopping application.");
+                _lifetime.StopApplication();
+                return;
+            }
 
             if (_settings.CurrentValue.RunOnStartup)
             {
@@ -202,10 +215,16 @@ namespace LatestFileCopyApp
 
         private void LogSummary(IEnumerable<JobResult> results, TimeSpan elapsed)
         {
-            _logger.LogInformation("=== TRANSFER SUMMARY ({Elapsed:mm\\:ss}) ===", elapsed);
+            var title = _settings.CurrentValue.DryRun ? "DRY RUN SUMMARY" : "TRANSFER SUMMARY";
+            _logger.LogInformation("=== {Title} ({Elapsed:mm\\:ss}) ===", title, elapsed);
             foreach (var r in results)
             {
-                if (r.Success)
+                if (r.Success && _settings.CurrentValue.DryRun)
+                {
+                    _logger.LogInformation("[{Job}] Would publish {Zips} zip(s) with {Files} file(s).",
+                        r.JobName, r.ZipsCreated, r.FilesZipped);
+                }
+                else if (r.Success)
                 {
                     _logger.LogInformation("[{Job}] OK - {Zips} zip(s), {Files} file(s) published.",
                         r.JobName, r.ZipsPublished, r.FilesZipped);

@@ -13,6 +13,7 @@ Birden fazla kaynak klasördeki logları tarar, aynı isimli dosyalardan en gün
 "FileTransferSettings": {
   "RunTime": "13:58:00",
   "RunOnStartup": true,
+  "DryRun": false,
   "MaxParallelJobs": 2,
   "CompressionLevel": "Optimal",
   "WorkingFolder": "",
@@ -26,9 +27,15 @@ Birden fazla kaynak klasördeki logları tarar, aynı isimli dosyalardan en gün
 - **Jobs**: Kaynak → hedef eşleşmeleri. Yeni bir eşleşme eklemek için kod değişikliği gerekmez.
 - **MaxParallelJobs**: Aynı anda çalışacak job sayısı.
 - **CompressionLevel**: `Optimal`, `Fastest`, `NoCompression` veya `SmallestSize`.
+- **DryRun**: `true` olduğunda hiçbir zip oluşturulmaz ve hiçbir şey kopyalanmaz. Uygulama hangi dosyaların hangi zip'e gireceğini ve hedef yolunu loglar, hedef klasöre erişimi (kimlik bilgileriyle) kontrol eder, bir kez çalışıp kapanır. Config'i değiştirmeden komut satırından da açılabilir:
+  ```
+  LatestFileCopyApp.exe --FileTransferSettings:DryRun=true
+  ```
 - **WorkingFolder**: Zip'lerin önce yerelde oluşturulacağı klasör. Boş bırakılırsa `%TEMP%` kullanılır.
 
 ## Akış
+
+Zip adı: `<node adı>_<yyyyMMdd_HHmmss>.zip`. Node adı, kaynak klasör adının ilk noktadan önceki kısmıdır (`smartqlikengine03.xxx.com` → `smartqlikengine03_20261201_152000.zip`). Aynı çalıştırmadaki tüm zip'ler aynı zaman damgasını taşır.
 
 1. Her job için her kaynak klasör ayrı taranır ve en güncel dosyalar klasör bazında seçilir.
 2. Zip'ler yerel diskte oluşturulur. Kaynaklar uygulamanın kendi kimliğiyle okunur.

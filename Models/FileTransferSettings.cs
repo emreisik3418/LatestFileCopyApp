@@ -24,6 +24,13 @@ namespace LatestFileCopyApp.Models
 
         /// <summary>Zip'lerin önce yerelde oluşturulacağı klasör. Boşsa %TEMP% kullanılır.</summary>
         public string? WorkingFolder { get; set; }
+
+        /// <summary>
+        /// true ise hiçbir dosya oluşturulmaz veya kopyalanmaz; sadece ne yapılacağı loglanır.
+        /// Uygulama tek bir çalıştırmadan sonra kapanır.
+        /// Komut satırından: --FileTransferSettings:DryRun=true
+        /// </summary>
+        public bool DryRun { get; set; }
     }
 
     public class TransferJob
