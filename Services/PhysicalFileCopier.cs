@@ -150,17 +150,12 @@ namespace LatestFileCopyApp.Services
         }
 
         /// <summary>
-        /// Klasör adından node adını çıkarır:
-        /// "smartqlikengine03.xxx.com" -> "smartqlikengine03"
+        /// Node adı = kaynak klasörün tam adı (örn. "smartqlikengine03.xxx.com").
         /// </summary>
         internal static string GetNodeName(string sourcePath)
-        {
-            var folderName = new DirectoryInfo(sourcePath.TrimEnd('\\', '/')).Name;
-            int index = folderName.IndexOf('.');
-            return index > 0 ? folderName[..index] : folderName;
-        }
+            => new DirectoryInfo(sourcePath.TrimEnd('\\', '/')).Name;
 
-        /// <summary>Örn: smartqlikengine03_20261201_152000.zip</summary>
+        /// <summary>Örn: smartqlikengine03.xxx.com_20261201_152000.zip</summary>
         internal static string GetZipFileName(string sourcePath, string timestamp)
             => $"{GetNodeName(sourcePath)}_{timestamp}.zip";
 

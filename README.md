@@ -35,7 +35,7 @@ Birden fazla kaynak klasördeki logları tarar, aynı isimli dosyalardan en gün
 
 ## Akış
 
-Zip adı: `<node adı>_<yyyyMMdd_HHmmss>.zip`. Node adı, kaynak klasör adının ilk noktadan önceki kısmıdır (`smartqlikengine03.xxx.com` → `smartqlikengine03_20261201_152000.zip`). Aynı çalıştırmadaki tüm zip'ler aynı zaman damgasını taşır.
+Zip adı: `<node adı>_<yyyyMMdd_HHmmss>.zip`. Node adı, kaynak klasörün tam adıdır (`smartqlikengine03.xxx.com` → `smartqlikengine03.xxx.com_20261201_152000.zip`). Aynı çalıştırmadaki tüm zip'ler aynı zaman damgasını taşır.
 
 1. Her job için her kaynak klasör ayrı taranır ve en güncel dosyalar klasör bazında seçilir.
 2. Zip'ler yerel diskte oluşturulur. Kaynaklar uygulamanın kendi kimliğiyle okunur.
