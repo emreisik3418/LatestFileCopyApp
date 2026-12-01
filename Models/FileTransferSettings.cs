@@ -38,6 +38,13 @@ namespace LatestFileCopyApp.Models
         public string Name { get; set; } = string.Empty;
         public bool Enabled { get; set; } = true;
         public List<string> SourceFolders { get; set; } = new();
+
+        /// <summary>
+        /// Dosyaların bulunduğu alt klasör (örn. "Script"). Her kaynak klasörün altında aranır.
+        /// Zip adı alt klasörden değil, kaynak (node) klasörün adından oluşturulur.
+        /// Boşsa dosyalar doğrudan kaynak klasörde aranır.
+        /// </summary>
+        public string? SubFolder { get; set; }
         public string TargetFolder { get; set; } = string.Empty;
     }
 }

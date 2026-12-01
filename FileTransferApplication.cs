@@ -183,13 +183,19 @@ namespace LatestFileCopyApp
                 {
                     ct.ThrowIfCancellationRequested();
 
-                    var allFiles = _fileLocator.GetFiles(source);
+                    // Dosyalar node klasörünün altındaki alt klasörde olabilir (örn. ...\smartqlikengine03.xxx.com\Script).
+                    // Zip adı yine node klasöründen (source) alınır, alt klasörden değil.
+                    var scanPath = string.IsNullOrWhiteSpace(job.SubFolder)
+                        ? source
+                        : Path.Combine(source, job.SubFolder);
+
+                    var allFiles = _fileLocator.GetFiles(scanPath);
                     if (allFiles.Count == 0)
                         continue;
 
                     var latest = _latestFileSelector.SelectLatestUniqueFiles(allFiles);
-                    _logger.LogInformation("[{Job}] '{Source}': {Total} files -> {Unique} latest unique files.",
-                        job.Name, source, allFiles.Count, latest.Count);
+                    _logger.LogInformation("[{Job}] '{ScanPath}': {Total} files -> {Unique} latest unique files.",
+                        job.Name, scanPath, allFiles.Count, latest.Count);
 
                     filesBySource[source] = latest;
                 }

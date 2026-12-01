@@ -25,6 +25,7 @@ Birden fazla kaynak klasördeki logları tarar, aynı isimli dosyalardan en gün
 ```
 
 - **Jobs**: Kaynak → hedef eşleşmeleri. Yeni bir eşleşme eklemek için kod değişikliği gerekmez.
+- **SubFolder** (job bazında): Dosyalar her kaynak klasörün altındaki bu klasörde aranır (örn. `Script`). Zip adı yine kaynak klasörün adından oluşur: `...\smartqlikengine03.xxx.com\Script` → `smartqlikengine03.xxx.com_20261201_152000.zip`. Boş bırakılırsa dosyalar doğrudan kaynak klasörde aranır.
 - **MaxParallelJobs**: Aynı anda çalışacak job sayısı.
 - **CompressionLevel**: `Optimal`, `Fastest`, `NoCompression` veya `SmallestSize`.
 - **DryRun**: `true` olduğunda hiçbir zip oluşturulmaz ve hiçbir şey kopyalanmaz. Uygulama hangi dosyaların hangi zip'e gireceğini ve hedef yolunu loglar, hedef klasöre erişimi (kimlik bilgileriyle) kontrol eder, bir kez çalışıp kapanır. Config'i değiştirmeden komut satırından da açılabilir:
