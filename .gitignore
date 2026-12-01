@@ -1,0 +1,12 @@
+# Gerçek config (sunucu adları / kimlik bilgileri) repoya girmez
+appsettings.json
+appsettings.*.json
+!appsettings.example.json
+
+# Build çıktıları
+[Bb]in/
+[Oo]bj/
+[Ll]ogs/
+*.user
+*.suo
+.vs/
