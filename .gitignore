@@ -10,3 +10,9 @@ appsettings.*.json
 *.user
 *.suo
 .vs/
+
+# Sbox proxy (WSDL'den uretilir, ortama ozel)
+Sbox/HsmServiceProxy.cs
+Sbox/Reference.cs
+Connected Services/
+dotnet-svcutil.params.json

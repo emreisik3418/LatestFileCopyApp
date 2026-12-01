@@ -247,6 +247,14 @@ namespace LatestFileCopyApp.Services
             }
 
             var domain = string.IsNullOrWhiteSpace(settings.TargetDomain) ? "." : settings.TargetDomain;
+
+            // Sbox'tan "DOMAIN\kullanici" formatında gelirse domain oradan alınır
+            int slash = username.IndexOf('\\');
+            if (slash > 0 && slash < username.Length - 1)
+            {
+                domain = username[..slash];
+                username = username[(slash + 1)..];
+            }
             _logger.LogInformation("Impersonating user {Domain}\\{Username} for writing to target folder.", domain, username);
 
             // NewCredentials: yerel erişim mevcut kimlikle, ağ erişimi verilen kimlikle yapılır.

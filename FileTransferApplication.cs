@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using LatestFileCopyApp.Interfaces;
 using LatestFileCopyApp.Models;
+using LatestFileCopyApp.Services;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -130,8 +131,20 @@ namespace LatestFileCopyApp
                 return;
             }
 
-            // Kimlik bilgisi tüm job'lar için bir kez alınır
-            var sboxCreds = await _sboxCredentialProvider.GetCredentialsAsync();
+            // Kimlik bilgisi tüm job'lar için bir kez alınır.
+            // Sbox kapalıysa null döner ve FileTransferSettings.TargetUsername/TargetPassword kullanılır.
+            // Sbox açık ama kimlik alınamazsa çalıştırma durdurulur (eski/yanlış şifreyle denenmez).
+            Credential? sboxCreds;
+            try
+            {
+                sboxCreds = await _sboxCredentialProvider.GetCredentialsAsync(ct);
+            }
+            catch (SboxCredentialException ex)
+            {
+                _logger.LogError(ex, "Could not get target credentials from Sbox. Transfer skipped: {Error}", ex.Message);
+                return;
+            }
+
             string? username = sboxCreds?.Username;
             string? password = sboxCreds?.Password;
 

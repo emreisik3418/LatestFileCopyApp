@@ -34,6 +34,17 @@ Birden fazla kaynak klasördeki logları tarar, aynı isimli dosyalardan en gün
   ```
 - **WorkingFolder**: Zip'lerin önce yerelde oluşturulacağı klasör. Boş bırakılırsa `%TEMP%` kullanılır.
 
+## Sbox
+
+Hedef klasöre yazan kullanıcının kimlik bilgisi Sbox'tan (HsmService, WCF) alınır.
+Kullanım şekli `universe-object-mapping` reposundaki `unv-csharp` ile aynıdır.
+
+- `SboxSettings:IsEnabled=true`: Kimlik `AppName/SubAppName/SensitiveDataName` kaydından okunur. Kaydın değeri `kullanici;sifre` formatında olmalıdır (`DOMAIN\kullanici` de olabilir).
+- Sbox'a erişilemezse `MaxAttempts` kadar tekrar denenir. Kayıt bulunamaz, Sbox hata mesajı döner ya da değer yanlış formatta olursa tekrar denenmez ve aktarım çalıştırılmaz; eski şifreyle deneme yapılmaz.
+- `IsEnabled=false`: `FileTransferSettings:TargetUsername/TargetPassword/TargetDomain` kullanılır.
+- Kontrol etmek için dry run çalıştırın. Log'da `Sbox credential received ... (user: ...)` ve `Target folder ... is reachable` satırları görünmelidir. Şifre loglanmaz.
+- WCF proxy kurulumu: [Sbox/README.md](Sbox/README.md)
+
 ## Akış
 
 Zip adı: `<node adı>_<yyyyMMdd_HHmmss>.zip`. Node adı, kaynak klasörün tam adıdır (`smartqlikengine03.xxx.com` → `smartqlikengine03.xxx.com_20261201_152000.zip`). Aynı çalıştırmadaki tüm zip'ler aynı zaman damgasını taşır.
